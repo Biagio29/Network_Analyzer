@@ -1,2 +1,5 @@
-output/
-test_data/
+output/*
+test_data/*
+!output/.gitkeep
+!test_data/.gitkeep
+
