@@ -1,0 +1,26 @@
+File name:           prova.pcap
+File type:           Wireshark/tcpdump/... - pcap
+File encapsulation:  Ethernet
+File timestamp precision:  microseconds (6)
+Packet size limit:   file hdr: 65535 bytes
+Number of packets:   80 k
+File size:           18 MB
+Data size:           17 MB
+Capture duration:    34475,577853 seconds
+First packet time:   2015-04-13 02:00:09,154797
+Last packet time:    2015-04-13 11:34:44,732650
+Data byte rate:      504 bytes/s
+Data bit rate:       4.034 bits/s
+Average packet size: 217,07 bytes
+Average packet rate: 2 packets/s
+SHA256:              b23ce55dc7943d23e32ca5c450675e478a37c3799ac96754b997e347732f90ed
+SHA1:                f7cdd549afd8b0d1df2f605133396e66657341a5
+Strict time order:   True
+Number of interfaces in file: 1
+Interface #0 info:
+                     Encapsulation = Ethernet (1 - ether)
+                     Capture length = 65535
+                     Time precision = microseconds (6)
+                     Time ticks per second = 1000000
+                     Number of stat entries = 0
+                     Number of packets = 80106

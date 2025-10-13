@@ -1,0 +1,26 @@
+File name:           test_data/SecondaProva.pcap
+File type:           Wireshark/tcpdump/... - pcap
+File encapsulation:  Ethernet
+File timestamp precision:  microseconds (6)
+Packet size limit:   file hdr: 65535 bytes
+Number of packets:   15 k
+File size:           11 MB
+Data size:           10 MB
+Capture duration:    27643,733496 seconds
+First packet time:   2015-03-05 17:20:14,356370
+Last packet time:    2015-03-06 01:00:58,089866
+Data byte rate:      391 bytes/s
+Data bit rate:       3.130 bits/s
+Average packet size: 700,37 bytes
+Average packet rate: 0 packets/s
+SHA256:              deaf4f2e98451b26d00a0cab39f0c835edef45c62317aa9ec171aa68a84cda31
+SHA1:                ce64d21a20d894b0cc389cc26a0a2aba7850ec77
+Strict time order:   True
+Number of interfaces in file: 1
+Interface #0 info:
+                     Encapsulation = Ethernet (1 - ether)
+                     Capture length = 65535
+                     Time precision = microseconds (6)
+                     Time ticks per second = 1000000
+                     Number of stat entries = 0
+                     Number of packets = 15444
