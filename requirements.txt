@@ -1,0 +1,13 @@
+# Network Traffic Analyzer - Scapy Version
+
+# Core dependency
+scapy>=2.5.0
+
+# Testing
+pytest>=7.0.0
+pytest-cov>=4.0.0
+
+# Optional: Data analysis
+# pandas>=1.5.0
+# matplotlib>=3.5.0
+# numpy>=1.23.0
