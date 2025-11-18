@@ -1,34 +1,44 @@
-# 🕵️‍♂️ Network Analyzer (Scapy-based)
+# 🕵️‍♂️ Network Traffic Analyzer (AI-Aware & Scapy-based)
 
-Un potente strumento di analisi del traffico di rete basato su **Python** e **Scapy**, progettato per leggere file `.pcap`, estrarre informazioni rilevanti e generare report dettagliati in formato leggibile e strutturato.
+Strumento avanzato di analisi del traffico di rete scritto interamente in **Python**.
+Progettato per analizzare file `.pcap` (packet capture) ed estrarre metadati significativi anche da traffico cifrato moderno.
 
----
-
-## ⚙️ Funzionalità principali
-
-- 📦 **Analisi file PCAP**: carica e interpreta file di cattura di rete.
-- 🌐 **Estrazione protocolli chiave**:
-  - DNS (richieste e risposte)
-  - HTTP / HTTPS
-  - TLS / SSL handshake e certificati
-  - Flussi TCP e UDP
-- 🧩 **Identificazione IP e domini**:
-  - Distinzione tra IP pubblici e privati
-  - Risoluzione WHOIS automatica
-- 📊 **Generazione di report completi**:
-  - File CSV e JSON per elaborazioni automatiche
-  - Report testuale leggibile
-- 🔍 **Analisi conversazioni**:
-  - Statistiche su porte, protocolli, pacchetti e byte scambiati
+Il tool utilizza un motore personalizzato basato su **Scapy** e **Raw Bytes Parsing**, rendendolo indipendente da librerie di sistema esterne (come `cryptography`) e capace di operare su qualsiasi distribuzione Linux (Kali, Ubuntu, Debian) senza conflitti di dipendenze.
 
 ---
 
-## 🧰 Requisiti
+## 🚀 Caratteristiche Chiave
 
-- Python 3.8+
-- Scapy (`pip install scapy`)
-- (Opzionale) `whois` per la risoluzione di domini
+### 1. Analisi Traffico Cifrato (TLS & AI)
+- **TLS SNI Extraction (Zero-Dependency):** Estrae i nomi dei domini (SNI - Server Name Indication) dai pacchetti "Client Hello" analizzando direttamente i byte del payload TCP. Questo metodo è più robusto dei dissettori standard e non richiede librerie crittografiche esterne.
+- **Rilevamento AI/LLM:** Identifica e tagga automaticamente il traffico verso servizi di Intelligenza Artificiale noti (ChatGPT/OpenAI, Google Gemini, Anthropic Claude, Microsoft Copilot).
+- **Supporto DoT (DNS over TLS):** Rileva attività DNS cifrata sulla porta 853, distinguendola dal traffico TCP generico.
 
-Installa tutte le dipendenze richieste con:
+### 2. Protocolli Standard
+- **DNS (UDP/53):** Estrae query e risposte DNS standard in chiaro.
+- **HTTP (Porta 80):** Analizza header HTTP per estrarre host e user-agent (metodo Raw Bytes).
+- **Conversazioni L4:** Calcola statistiche precise su flussi TCP e UDP (pacchetti, byte, durata, bitrate).
+
+### 3. Identificazione e Reporting
+- **WHOIS Integration:** Risolve automaticamente gli IP pubblici per identificare l'organizzazione proprietaria (es. "Google LLC", "Cloudflare Inc.", "Microsoft Corp").
+- **Reportistica Multi-Formato:** Genera report in:
+  - 📄 `TXT`: Report leggibile per analisi umana (Executive Summary).
+  - 📊 `CSV`: Dati grezzi per elaborazioni successive (Excel/Pandas).
+  - ⚙️ `JSON`: Formato strutturato per integrazioni software.
+
+---
+
+## 🧰 Requisiti e Installazione
+
+Il progetto richiede solo **Python 3.8+** e **Scapy**.
+Non è necessario installare Wireshark o Tshark nel sistema.
+
+### Installazione
+
 ```bash
+# 1. Clona il repository
+git clone [https://github.com/Biagio29/Network_Analyzer.git](https://github.com/Biagio29/Network_Analyzer.git)
+cd Network_Analyzer
+
+# 2. Installa le dipendenze
 pip install -r requirements.txt

@@ -1,0 +1,100 @@
+================================================================================
+           MANUALE DI VALIDAZIONE - NETWORK ANALYZER (GOLD STANDARD)
+================================================================================
+Questo file contiene i comandi da terminale per confrontare i risultati del
+tuo Analyzer (Python/Scapy) con i tool standard industriali (Wireshark/Tshark).
+
+PREREQUISITI:
+Assicurati di avere i tool installati:
+$ sudo apt install tshark wireshark-common whois tcpdump
+
+NOTA SUI PERCORSI:
+Sostituisci 'traffic.pcap' con il percorso del tuo file (es. 'test_data/traffic.pcap')
+
+================================================================================
+1. VERIFICA STATISTICHE GENERALI (CAPINFOS)
+================================================================================
+Confronta output con: analysis_report.txt (Sezione Generale)
+
+COMANDO:
+capinfos traffic.pcap
+
+COSA CONTROLLARE:
+[ ] Number of packets: Deve essere IDENTICO (es. 12323).
+[ ] Capture duration: Deve coincidere fino ai decimali.
+[ ] Data size: Deve coincidere (byte totali).
+
+================================================================================
+2. VERIFICA TLS / HTTPS (SNI EXTRACTION)
+================================================================================
+Confronta output con: tls_sni.csv o analysis_report.txt
+
+COMANDO:
+tshark -r traffic.pcap -Y "tls.handshake.type == 1" -T fields -e tls.handshake.extensions_server_name | sort | uniq -c | sort -nr
+
+COSA CONTROLLARE:
+[ ] Nomi Dominio: I domini (es. googleapis.com, youtube.com) devono essere presenti nel tuo report.
+[ ] Quantità: Tshark conta i PACCHETTI, il tuo tool conta le CONNESSIONI.
+    È normale se Tshark ne vede di più (es. 9 pacchetti vs 2 connessioni).
+    L'importante è che i nomi dei server coincidano.
+
+================================================================================
+3. VERIFICA CONVERSAZIONI L4 (TCP/UDP)
+================================================================================
+Confronta output con: conversations_tcp.csv e conversations_udp.csv
+
+COMANDO TCP:
+tshark -r traffic.pcap -q -z conv,tcp
+
+COMANDO UDP:
+tshark -r traffic.pcap -q -z conv,udp
+
+COSA CONTROLLARE:
+[ ] Totali: Scegli una conversazione (IP:Porta <-> IP:Porta) e verifica che
+    "Total Packets" (Frames) e "Total Bytes" nel tuo CSV siano identici a Tshark.
+
+================================================================================
+4. VERIFICA PROTOCOLLI IN CHIARO (HTTP & DNS)
+================================================================================
+Se nel file 'traffic.pcap' mancano HTTP e DNS, questi comandi devono dare vuoto.
+
+VERIFICA HTTP:
+tshark -r traffic.pcap -Y "http.request" -T fields -e http.host
+
+VERIFICA DNS:
+tshark -r traffic.pcap -Y "dns.flags.response == 0" -T fields -e dns.qry.name
+
+COSA CONTROLLARE:
+[ ] Se il tuo report dice "0", questi comandi non devono stampare nulla.
+
+================================================================================
+5. VERIFICA WHOIS (ATTRIBUZIONE IP)
+================================================================================
+Confronta output con: whois_results.csv
+
+COMANDO (Esempio su un IP Google del report):
+whois 142.251.209.38 | grep -i "OrgName"
+
+COSA CONTROLLARE:
+[ ] L'organizzazione (es. "Google LLC") deve corrispondere a quella nel tuo CSV.
+
+================================================================================
+6. TEST DI VALIDAZIONE "LIVE" (PROVA DEL 9)
+================================================================================
+Usa questa procedura per dimostrare che il tool vede HTTP e DNS quando ci sono.
+
+PASSO A: Avvia cattura su file temporaneo
+$ sudo tcpdump -i any -w test_verify.pcap
+
+PASSO B: Genera traffico (in un altro terminale mentre tcpdump gira)
+$ ping -c 2 google.com           # Genera DNS (UDP 53)
+$ curl http://example.com        # Genera HTTP (TCP 80)
+
+PASSO C: Ferma cattura (CTRL+C su tcpdump)
+
+PASSO D: Analizza col tuo tool
+$ python3 main.py test_verify.pcap
+
+COSA CONTROLLARE:
+[ ] Il nuovo report DEVE mostrare > 0 risoluzioni DNS.
+[ ] Il nuovo report DEVE mostrare > 0 host HTTP (example.com).
