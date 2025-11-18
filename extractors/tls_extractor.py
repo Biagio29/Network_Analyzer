@@ -1,119 +1,83 @@
-
+import struct
 from scapy.all import rdpcap, IP, TCP, Raw
 from models.data_models import TLSConnection
-import struct
 
 class TLSExtractor:
-    """Estrae SNI TLS usando Scapy"""
+    """
+    Estrae SNI parsando direttamente i byte del payload TCP.
+    Metodo 'Zero-Dependency': funziona anche se le librerie crittografiche di Scapy sono rotte.
+    """
     
     def __init__(self, pcap_file):
         self.pcap_file = pcap_file
-    
+
     def extract(self):
-        """Estrae Server Name Indication da TLS"""
-        print("[*] Estrazione TLS SNI con Scapy...")
+        print("[*] Estrazione TLS SNI (Metodo Raw Bytes)...")
+        connections = []
         
         try:
             packets = rdpcap(str(self.pcap_file))
-            connections = self._extract_sni(packets)
+            print(f"  [INFO] Analisi di {len(packets)} pacchetti...")
+
+            for pkt in packets:
+                if pkt.haslayer(TCP) and pkt.haslayer(Raw):
+                    payload = bytes(pkt[Raw].load)
+                    
+                    # Firma TLS Handshake: 0x16 (Handshake) + 0x03 (SSL/TLS version)
+                    if len(payload) > 5 and payload[0] == 0x16 and payload[1] == 0x03:
+                        sni = self._parse_client_hello(payload)
+                        if sni:
+                            connections.append(TLSConnection(
+                                src_ip=pkt[IP].src if pkt.haslayer(IP) else "Unknown",
+                                dst_ip=pkt[IP].dst if pkt.haslayer(IP) else "Unknown",
+                                server_name=sni
+                            ))
             
             print(f"  ✓ Trovati {len(connections)} SNI TLS")
             return connections
-            
+
         except Exception as e:
             print(f"  ✗ Errore TLS: {e}")
             return []
-    
-    def _extract_sni(self, packets):
-        """Estrae SNI da pacchetti TLS ClientHello"""
-        connections = []
-        
-        for pkt in packets:
-            if not pkt.haslayer(IP) or not pkt.haslayer(TCP) or not pkt.haslayer(Raw):
-                continue
-            
-            # Controlla se è porta HTTPS
-            tcp_layer = pkt[TCP]
-            if tcp_layer.dport != 443 and tcp_layer.sport != 443:
-                continue
-            
-            raw_data = bytes(pkt[Raw].load)
-            
-            # Parse TLS handshake
-            sni = self._parse_tls_sni(raw_data)
-            if sni:
-                ip_layer = pkt[IP]
-                tls_conn = TLSConnection(
-                    src_ip=ip_layer.src,
-                    dst_ip=ip_layer.dst,
-                    server_name=sni
-                )
-                connections.append(tls_conn)
-        
-        return connections
-    
-    def _parse_tls_sni(self, data):
-        """Parse manuale SNI da TLS ClientHello"""
+
+    def _parse_client_hello(self, data):
+        """Parser manuale robusto per il Client Hello"""
         try:
-            # Verifica TLS Handshake (0x16)
-            if len(data) < 6 or data[0] != 0x16:
-                return None
+            if len(data) < 43 or data[5] != 0x01: return None # 0x01 = Client Hello
             
-            # Verifica ClientHello (0x01)
-            if data[5] != 0x01:
-                return None
+            # Skip Header (5) + Handshake(4) + Ver(2) + Random(32) = 43 bytes
+            pos = 43 
             
-            # Skip fino alle estensioni
-            pos = 43  # Posizione base dopo header ClientHello
+            # Session ID
+            if pos >= len(data): return None
+            pos += 1 + data[pos]
             
-            # Skip Session ID
-            if pos >= len(data):
-                return None
-            session_id_len = data[pos]
-            pos += 1 + session_id_len
+            # Cipher Suites
+            if pos + 2 > len(data): return None
+            pos += 2 + struct.unpack('!H', data[pos:pos+2])[0]
             
-            # Skip Cipher Suites
-            if pos + 2 > len(data):
-                return None
-            cipher_len = struct.unpack('!H', data[pos:pos+2])[0]
-            pos += 2 + cipher_len
-            
-            # Skip Compression Methods
-            if pos >= len(data):
-                return None
-            compression_len = data[pos]
-            pos += 1 + compression_len
+            # Compression Methods
+            if pos >= len(data): return None
+            pos += 1 + data[pos]
             
             # Extensions
-            if pos + 2 > len(data):
-                return None
-            extensions_len = struct.unpack('!H', data[pos:pos+2])[0]
+            if pos + 2 > len(data): return None
+            ext_len = struct.unpack('!H', data[pos:pos+2])[0]
             pos += 2
             
-            # Parse extensions
-            end = pos + extensions_len
+            end = pos + ext_len
             while pos < end and pos + 4 <= len(data):
-                ext_type = struct.unpack('!H', data[pos:pos+2])[0]
-                ext_len = struct.unpack('!H', data[pos+2:pos+4])[0]
+                etype = struct.unpack('!H', data[pos:pos+2])[0]
+                elen = struct.unpack('!H', data[pos+2:pos+4])[0]
                 pos += 4
                 
-                # SNI extension (0x0000)
-                if ext_type == 0x0000 and pos + ext_len <= len(data):
-                    # Skip list length
-                    pos += 2
-                    # Name type (0x00 = hostname)
-                    if data[pos] == 0x00:
-                        pos += 1
-                        name_len = struct.unpack('!H', data[pos:pos+2])[0]
-                        pos += 2
-                        if pos + name_len <= len(data):
-                            sni = data[pos:pos+name_len].decode('utf-8', errors='ignore')
-                            return sni
-                
-                pos += ext_len
-            
+                if etype == 0x0000: # SNI Extension
+                    if pos + 5 <= len(data):
+                        # Skip List len (2) + Type (1) + Name len (2) -> 5 bytes
+                        name_len = struct.unpack('!H', data[pos+3:pos+5])[0]
+                        if pos + 5 + name_len <= len(data):
+                            return data[pos+5:pos+5+name_len].decode('utf-8')
+                pos += elen
             return None
-            
-        except Exception:
+        except:
             return None
-

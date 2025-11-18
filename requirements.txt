@@ -1,13 +1,11 @@
 # Network Traffic Analyzer - Scapy Version
-
 # Core dependency
 scapy>=2.5.0
 
-# Testing
+# Testing (Optional)
 pytest>=7.0.0
-pytest-cov>=4.0.0
 
-# Optional: Data analysis
-# pandas>=1.5.0
-# matplotlib>=3.5.0
-# numpy>=1.23.0
+# Note:
+# Questo progetto utilizza un motore di parsing custom "Raw Bytes" per TLS e HTTP.
+# Non sono richieste librerie di crittografia esterne (es. python-cryptography)
+# per l'estrazione dei metadati SNI.
